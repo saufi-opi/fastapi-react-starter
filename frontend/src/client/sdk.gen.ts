@@ -3,7 +3,7 @@
 import type { CancelablePromise } from './core/CancelablePromise';
 import { OpenAPI } from './core/OpenAPI';
 import { request as __request } from './core/request';
-import type { ItemsCreateItemData, ItemsCreateItemResponse, ItemsListItemsData, ItemsListItemsResponse, ItemsGetItemData, ItemsGetItemResponse, ItemsUpdateItemData, ItemsUpdateItemResponse, ItemsDeleteItemData, ItemsDeleteItemResponse, LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, TemplatesReadTemplatesData, TemplatesReadTemplatesResponse, TemplatesCreateTemplateData, TemplatesCreateTemplateResponse, TemplatesReadTemplateData, TemplatesReadTemplateResponse, TemplatesUpdateTemplateData, TemplatesUpdateTemplateResponse, TemplatesDeleteTemplateData, TemplatesDeleteTemplateResponse, TemplatesTestSendTemplateData, TemplatesTestSendTemplateResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UsersGetUserEffectivePermissionsData, UsersGetUserEffectivePermissionsResponse, UsersListPermissionOverridesData, UsersListPermissionOverridesResponse, UsersAddPermissionOverrideData, UsersAddPermissionOverrideResponse, UsersDeletePermissionOverrideData, UsersDeletePermissionOverrideResponse } from './types.gen';
+import type { ItemsCreateItemData, ItemsCreateItemResponse, ItemsListItemsData, ItemsListItemsResponse, ItemsGetItemData, ItemsGetItemResponse, ItemsUpdateItemData, ItemsUpdateItemResponse, ItemsDeleteItemData, ItemsDeleteItemResponse, LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginLoginAccessTokenSwaggerData, LoginLoginAccessTokenSwaggerResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, TemplatesReadTemplatesData, TemplatesReadTemplatesResponse, TemplatesCreateTemplateData, TemplatesCreateTemplateResponse, TemplatesReadTemplateData, TemplatesReadTemplateResponse, TemplatesUpdateTemplateData, TemplatesUpdateTemplateResponse, TemplatesDeleteTemplateData, TemplatesDeleteTemplateResponse, TemplatesTestSendTemplateData, TemplatesTestSendTemplateResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UsersGetUserEffectivePermissionsData, UsersGetUserEffectivePermissionsResponse, UsersListPermissionOverridesData, UsersListPermissionOverridesResponse, UsersAddPermissionOverrideData, UsersAddPermissionOverrideResponse, UsersDeletePermissionOverrideData, UsersDeletePermissionOverrideResponse } from './types.gen';
 
 export class ItemsService {
     /**
@@ -34,22 +34,14 @@ export class ItemsService {
     
     /**
      * List Items
-     * Get a list of all books in the library.
+     * Get a list of all items.
      *
-     * Requires: books:read permission (all authenticated users by default)
-     *
-     * Query parameters:
-     * - skip: Number of records to skip (pagination)
-     * - limit: Maximum number of records to return (max 1000)
-     * - search: Search term for title or author (case-insensitive partial match)
-     * - isbn: Filter by exact ISBN
-     * - available_only: If true, only return books available for borrowing
-     * - sort: Sort field with optional - prefix for descending (e.g., 'title', '-created_at', '-author')
+     * Requires: items:read permission (all authenticated users by default)
      * @param data The data for the request.
+     * @param data.search Search in name and description
      * @param data.skip Number of records to skip
      * @param data.limit Maximum records to return
-     * @param data.search Search in title and author
-     * @param data.sort Sort by field. Prefix with - for descending. Examples: name, -created_at
+     * @param data.sort Sort field. Prefix with - for descending (e.g., '-created_at')
      * @returns ItemsPublic Successful Response
      * @throws ApiError
      */
@@ -58,9 +50,9 @@ export class ItemsService {
             method: 'GET',
             url: '/api/v1/items/',
             query: {
+                search: data.search,
                 skip: data.skip,
                 limit: data.limit,
-                search: data.search,
                 sort: data.sort
             },
             errors: {
@@ -166,6 +158,26 @@ export class LoginService {
     }
     
     /**
+     * Login Access Token Swagger
+     * OAuth2 compatible token login, get an access token for future requests
+     * @param data The data for the request.
+     * @param data.formData
+     * @returns Token Successful Response
+     * @throws ApiError
+     */
+    public static loginAccessTokenSwagger(data: LoginLoginAccessTokenSwaggerData): CancelablePromise<LoginLoginAccessTokenSwaggerResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/login/access-token-swagger',
+            formData: data.formData,
+            mediaType: 'application/x-www-form-urlencoded',
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
      * Test Token
      * Test access token
      * @returns UserPublic Successful Response
@@ -246,10 +258,10 @@ export class TemplatesService {
      * Read Templates
      * List all email templates with pagination and search
      * @param data The data for the request.
-     * @param data.skip
-     * @param data.limit
-     * @param data.search Search in name and slug
-     * @param data.sort Sort field with optional - prefix
+     * @param data.skip Number of records to skip
+     * @param data.limit Maximum records to return
+     * @param data.sort Sort field. Prefix with - for descending (e.g., '-created_at')
+     * @param data.q Search query for text fields
      * @returns EmailTemplatesPublic Successful Response
      * @throws ApiError
      */
@@ -260,8 +272,8 @@ export class TemplatesService {
             query: {
                 skip: data.skip,
                 limit: data.limit,
-                search: data.search,
-                sort: data.sort
+                sort: data.sort,
+                q: data.q
             },
             errors: {
                 422: 'Validation Error'
@@ -382,21 +394,13 @@ export class UsersService {
      * Retrieve users.
      *
      * Requires: superuser privileges
-     *
-     * Query parameters:
-     * - skip: Number of records to skip (pagination)
-     * - limit: Maximum number of records to return (max 1000)
-     * - search: Search term for email (case-insensitive partial match)
-     * - role: Filter by user role (librarian or member)
-     * - is_active: Filter by active status (true/false)
-     * - sort: Sort field with optional - prefix for descending (e.g., 'email', '-role', '-is_active')
      * @param data The data for the request.
-     * @param data.skip Number of records to skip
-     * @param data.limit Maximum records to return
-     * @param data.search Search in email
      * @param data.role Filter by role (librarian/member)
      * @param data.isActive Filter by active status
-     * @param data.sort Sort by field. Prefix with - for descending. Examples: email, -role, -is_active
+     * @param data.skip Number of records to skip
+     * @param data.limit Maximum records to return
+     * @param data.sort Sort field. Prefix with - for descending (e.g., '-created_at')
+     * @param data.q Search query for text fields
      * @returns UsersPublic Successful Response
      * @throws ApiError
      */
@@ -405,12 +409,12 @@ export class UsersService {
             method: 'GET',
             url: '/api/v1/users/',
             query: {
-                skip: data.skip,
-                limit: data.limit,
-                search: data.search,
                 role: data.role,
                 is_active: data.isActive,
-                sort: data.sort
+                skip: data.skip,
+                limit: data.limit,
+                sort: data.sort,
+                q: data.q
             },
             errors: {
                 422: 'Validation Error'
