@@ -3,7 +3,10 @@ from typing import Any
 from sqlmodel import Session, select
 
 from app.auth import api as auth_api
-from app.users.persistence.models import User
+from app.core.query_builder import QueryBuilder
+from app.core.schemas import PaginationParams, SortParams
+from app.users.permissions import UserRole
+from app.users.persistence.models import User, UserStatus
 from app.users.presentation.schemas import UserCreate, UserUpdate
 
 
@@ -38,3 +41,47 @@ def get_user_by_email(*, session: Session, email: str) -> User | None:
     statement = select(User).where(User.email == email)
     session_user = session.exec(statement).first()
     return session_user
+
+
+def list_users(
+    *,
+    session: Session,
+    pagination: PaginationParams,
+    sorting: SortParams,
+    search: str | None = None,
+    role: str | None = None,
+    is_active: bool | None = None,
+) -> dict:
+    """List users with pagination, sorting, search, and filters"""
+    builder = QueryBuilder(User, session)
+    builder.paginate(pagination)
+    builder.sort(
+        sorting,
+        sort_columns={
+            "email": User.email,
+            "role": User.role,
+            "is_active": User.status,
+        },
+        default_sort_column=User.email,
+    )
+
+    # Apply search filter
+    if search:
+        builder.search(search, [User.email])
+
+    # Apply role filter
+    if role:
+        try:
+            user_role = UserRole(role)
+            builder.filter(User.role == user_role)
+        except ValueError:
+            raise ValueError(f"Invalid role. Valid roles: {[r.value for r in UserRole]}")
+
+    # Apply is_active filter
+    if is_active is not None:
+        if is_active:
+            builder.filter(User.status == UserStatus.ACTIVE)
+        else:
+            builder.filter(User.status != UserStatus.ACTIVE)
+
+    return builder.execute()

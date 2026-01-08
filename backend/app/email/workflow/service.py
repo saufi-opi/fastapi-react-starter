@@ -10,6 +10,8 @@ from jinja2 import Template
 from sqlmodel import Session, func, select
 
 from app.core.config import settings
+from app.core.query_builder import QueryBuilder
+from app.core.schemas import PaginationParams, SortParams
 from app.email.persistence.models import EmailHistory, EmailHistoryStatus, EmailTemplate
 
 logging.basicConfig(level=logging.INFO)
@@ -147,7 +149,33 @@ def generate_new_account_email(
 def get_template_by_slug(*, session: Session, slug: str) -> EmailTemplate | None:
     """Get template by slug from database"""
     statement = select(EmailTemplate).where(EmailTemplate.slug == slug)
+    statement = select(EmailTemplate).where(EmailTemplate.slug == slug)
     return session.exec(statement).first()
+
+
+def list_templates(
+    *,
+    session: Session,
+    pagination: PaginationParams,
+    sorting: SortParams,
+    search: str | None = None,
+) -> dict:
+    """List all email templates with pagination and search"""
+    builder = QueryBuilder(EmailTemplate, session)
+    builder.paginate(pagination)
+    builder.sort(
+        sorting,
+        sort_columns={
+            "name": EmailTemplate.name,
+            "slug": EmailTemplate.slug,
+            "created_at": EmailTemplate.created_at,
+            "updated_at": EmailTemplate.updated_at,
+        },
+        default_sort_column=EmailTemplate.name,
+    )
+    builder.search(search, [EmailTemplate.name, EmailTemplate.slug])
+
+    return builder.execute()
 
 
 def render_email_template_from_db(

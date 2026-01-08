@@ -1,7 +1,7 @@
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlmodel import asc, col, desc, func, select
 
 from app.auth.presentation.dependencies import (
@@ -12,7 +12,7 @@ from app.users.permissions import UserRole
 from app.auth import api as auth_api
 from app.core.dependencies import SessionDep
 from app.core.ratelimit import get_rate_limiter
-from app.core.schemas import Message
+from app.core.schemas import Message, PaginationParams, SearchParams, SortParams
 from app.users.workflow import service
 from app.users.persistence.models import User, UserStatus
 from app.users.presentation.schemas import (
@@ -22,7 +22,6 @@ from app.users.presentation.schemas import (
     UserCreate,
     UserEffectivePermissions,
     UserPublic,
-    UserQueryParams,
     UserRegister,
     UsersPublic,
     UserUpdate,
@@ -43,71 +42,28 @@ router = APIRouter(
 )
 def read_users(
     session: SessionDep,
-    params: UserQueryParams = Depends(),
+    pagination: PaginationParams = Depends(),
+    sorting: SortParams = Depends(),
+    search: SearchParams = Depends(),
+    role: str | None = Query(default=None, description="Filter by role (librarian/member)"),
+    is_active: bool | None = Query(default=None, description="Filter by active status"),
 ) -> Any:
     """
     Retrieve users.
 
     Requires: superuser privileges
-
-    Query parameters:
-    - skip: Number of records to skip (pagination)
-    - limit: Maximum number of records to return (max 1000)
-    - search: Search term for email (case-insensitive partial match)
-    - role: Filter by user role (librarian or member)
-    - is_active: Filter by active status (true/false)
-    - sort: Sort field with optional - prefix for descending (e.g., 'email', '-role', '-is_active')
     """
-
-    # Build query
-    query = select(User)
-
-    # Apply search filter
-    if params.search:
-        search_term = f"%{params.search}%"
-        query = query.where(col(User.email).ilike(search_term))
-
-    # Apply role filter
-    if params.role:
-        try:
-            user_role = UserRole(params.role)
-            query = query.where(User.role == user_role)
-        except ValueError:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Invalid role. Valid roles: {[r.value for r in UserRole]}",
-            )
-
-    # Apply is_active filter
-    if params.is_active is not None:
-        # simplifying assumption: is_active=True -> ACTIVE, is_active=False -> SUSPENDED (or just not active?)
-        # Better: if True, status == ACTIVE. If False, status != ACTIVE.
-        if params.is_active:
-             query = query.where(User.status == UserStatus.ACTIVE)
-        else:
-             query = query.where(User.status != UserStatus.ACTIVE)
-
-    # Count total matching records
-    count_statement = select(func.count()).select_from(query.subquery())
-    count = session.exec(count_statement).one()
-
-    # Apply sorting
-    sort_column = {
-        "email": User.email,
-        "role": User.role,
-        "is_active": User.status,
-    }.get(params.sort_field, User.email)
-
-    if params.is_descending:
-        query = query.order_by(desc(sort_column))
-    else:
-        query = query.order_by(asc(sort_column))
-
-    # Apply pagination
-    query = query.offset(params.skip).limit(params.limit)
-    users = session.exec(query).all()
-
-    return UsersPublic(data=users, count=count)
+    try:
+        return service.list_users(
+            session=session,
+            pagination=pagination,
+            sorting=sorting,
+            search=search.q,
+            role=role,
+            is_active=is_active,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.post(

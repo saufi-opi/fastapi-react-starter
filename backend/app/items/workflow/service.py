@@ -2,6 +2,8 @@ import uuid
 
 from sqlmodel import Session, select
 
+from app.core.query_builder import QueryBuilder
+from app.core.schemas import PaginationParams, SortParams
 from app.items.persistence.models import Item
 from app.items.presentation.schemas import ItemCreate, ItemUpdate
 
@@ -33,3 +35,27 @@ def update_item(session: Session, db_item: Item, item_update: ItemUpdate) -> Ite
     session.flush()
     session.refresh(db_item)
     return db_item
+
+
+
+def list_items(
+    *,
+    session: Session,
+    pagination: PaginationParams,
+    sorting: SortParams,
+    search: str | None = None,
+) -> dict:
+    """List all items with pagination and search"""
+    builder = QueryBuilder(Item, session)
+    builder.paginate(pagination)
+    builder.sort(
+        sorting,
+        sort_columns=[Item.name, Item.description, Item.created_at],
+        default_sort_column=Item.name,
+    )
+
+    # Search filter
+    if search:
+        builder.search(search, [Item.name, Item.description])
+
+    return builder.execute()

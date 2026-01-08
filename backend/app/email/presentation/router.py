@@ -2,20 +2,19 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from jinja2 import Template
 from sqlmodel import asc, col, desc, func, select
 
 from app.auth.presentation.dependencies import get_current_active_superuser
 from app.core.dependencies import SessionDep
 from app.core.ratelimit import get_rate_limiter
-from app.core.schemas import Message
+from app.core.schemas import Message, PaginationParams, SearchParams, SortParams
 from app.email.workflow import service
 from app.email.persistence.models import EmailTemplate
 from app.email.presentation.schemas import (
     EmailTemplateCreate,
     EmailTemplatePublic,
-    EmailTemplateQueryParams,
     EmailTemplatesPublic,
     EmailTemplateTestSend,
     EmailTemplateUpdate,
@@ -34,41 +33,17 @@ router = APIRouter(
 @router.get("/", response_model=EmailTemplatesPublic)
 def read_templates(
     session: SessionDep,
-    params: EmailTemplateQueryParams = Depends(),
+    pagination: PaginationParams = Depends(),
+    sorting: SortParams = Depends(),
+    search: SearchParams = Depends(),
 ) -> Any:
     """List all email templates with pagination and search"""
-    query = select(EmailTemplate)
-
-    # Search filter
-    if params.search:
-        search_term = f"%{params.search}%"
-        query = query.where(
-            col(EmailTemplate.name).ilike(search_term)
-            | col(EmailTemplate.slug).ilike(search_term)
-        )
-
-    # Count total
-    count_statement = select(func.count()).select_from(query.subquery())
-    count = session.exec(count_statement).one()
-
-    # Sort
-    sort_column = {
-        "name": EmailTemplate.name,
-        "slug": EmailTemplate.slug,
-        "created_at": EmailTemplate.created_at,
-        "updated_at": EmailTemplate.updated_at,
-    }.get(params.sort_field, EmailTemplate.name)
-
-    if params.is_descending:
-        query = query.order_by(desc(sort_column))
-    else:
-        query = query.order_by(asc(sort_column))
-
-    # Paginate
-    query = query.offset(params.skip).limit(params.limit)
-    templates = session.exec(query).all()
-
-    return EmailTemplatesPublic(data=templates, count=count)
+    return service.list_templates(
+        session=session,
+        pagination=pagination,
+        sorting=sorting,
+        search=search.q,
+    )
 
 
 @router.post("/", response_model=EmailTemplatePublic)

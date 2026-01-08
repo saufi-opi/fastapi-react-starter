@@ -2,7 +2,6 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from fastapi import Query
 from sqlmodel import Field, SQLModel
 
 
@@ -53,23 +52,3 @@ class EmailTemplateTestSend(SQLModel):
     recipient_email: str = Field(regex=r"^[\w\.-]+@[\w\.-]+\.\w+$")
     context: dict[str, Any] = Field(default_factory=dict)
 
-
-# Query params
-class EmailTemplateQueryParams:
-    def __init__(
-        self,
-        skip: int = Query(default=0, ge=0),
-        limit: int = Query(default=100, ge=0, le=1000),
-        search: str | None = Query(
-            default=None, description="Search in name and slug"
-        ),
-        sort: str = Query(
-            default="name", description="Sort field with optional - prefix"
-        ),
-    ):
-        self.skip = skip
-        self.limit = limit
-        self.search = search
-        self.sort = sort
-        self.is_descending = sort.startswith("-")
-        self.sort_field = sort.lstrip("+-")

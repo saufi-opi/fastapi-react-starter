@@ -1,20 +1,19 @@
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlmodel import asc, col, desc, func, select
 
 from app.auth.presentation.dependencies import CurrentUser, require_permission
 from app.users.permissions import Permission
 from app.core.dependencies import SessionDep
 from app.core.ratelimit import get_rate_limiter
-from app.core.schemas import Message
+from app.core.schemas import Message, PaginationParams, SortParams
 from app.items.workflow import service
 from app.items.persistence.models import Item
 from app.items.presentation.schemas import (
     ItemCreate,
     ItemPublic,
-    ItemQueryParams,
     ItemsPublic,
     ItemUpdate,
 )
@@ -61,52 +60,22 @@ def create_item(
 def list_items(
     session: SessionDep,
     _current_user: CurrentUser,
-    params: ItemQueryParams = Depends(),
+    pagination: PaginationParams = Depends(),
+    sorting: SortParams = Depends(),
+    search: str | None = Query(default=None, description="Search in name and description"),
 ) -> Any:
     """
-    Get a list of all books in the library.
+    Get a list of all items.
 
-    Requires: books:read permission (all authenticated users by default)
-
-    Query parameters:
-    - skip: Number of records to skip (pagination)
-    - limit: Maximum number of records to return (max 1000)
-    - search: Search term for title or author (case-insensitive partial match)
-    - isbn: Filter by exact ISBN
-    - available_only: If true, only return books available for borrowing
-    - sort: Sort field with optional - prefix for descending (e.g., 'title', '-created_at', '-author')
+    Requires: items:read permission (all authenticated users by default)
     """
     # Build query
-    query = select(Item)
-
-    # Apply search filter
-    if params.search:
-        search_term = f"%{params.search}%"
-        query = query.where(
-            (col(Item.name).ilike(search_term)) | (col(Item.description).ilike(search_term))
-        )
-
-    # Count total matching records
-    count_query = select(func.count()).select_from(query.subquery())
-    count = session.exec(count_query).one()
-
-    # Apply sorting
-    sort_column = {
-        "name": Item.name,
-        "description": Item.description,
-        "created_at": Item.created_at,
-    }.get(params.sort_field, Item.name)
-
-    if params.is_descending:
-        query = query.order_by(desc(sort_column))
-    else:
-        query = query.order_by(asc(sort_column))
-
-    # Apply pagination
-    query = query.offset(params.skip).limit(params.limit)
-    books = session.exec(query).all()
-
-    return ItemsPublic(data=books, count=count)
+    return service.list_items(
+        session=session,
+        pagination=pagination,
+        sorting=sorting,
+        search=search,
+    )
 
 
 @router.get(
