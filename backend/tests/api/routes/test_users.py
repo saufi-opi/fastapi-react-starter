@@ -4,11 +4,11 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
-from app.auth.utils import verify_password
+from app.auth.workflow.security import verify_password
 from app.core.config import settings
-from app.users import service as user_service
-from app.users.models import User
-from app.users.schemas import UserCreate
+from app.users.workflow import service as user_service
+from app.users.persistence.models import User
+from app.users.presentation.schemas import UserCreate
 from tests.utils.utils import random_email, random_lower_string
 
 
@@ -38,7 +38,7 @@ def test_create_user_new_email(
     client: TestClient, superuser_token_headers: dict[str, str], db: Session
 ) -> None:
     with (
-        patch("app.utils.send_email", return_value=None),
+        patch("app.email.workflow.service.send_email", return_value=None),
         patch("app.core.config.settings.SMTP_HOST", "smtp.example.com"),
         patch("app.core.config.settings.SMTP_USER", "admin@example.com"),
     ):

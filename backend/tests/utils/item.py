@@ -1,8 +1,8 @@
 from sqlmodel import Session
 
-from app.items import service
-from app.items.models import Item
-from app.items.schemas import ItemCreate
+from app.items.workflow import service
+from app.items.persistence.models import Item
+from app.items.presentation.schemas import ItemCreate
 from tests.utils.user import create_random_user
 from tests.utils.utils import random_lower_string
 

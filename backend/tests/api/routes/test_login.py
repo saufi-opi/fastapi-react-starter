@@ -3,10 +3,11 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
-from app.auth.utils import generate_password_reset_token, verify_password
+from app.auth.workflow.security import get_password_hash, verify_password
+from app.auth.workflow.security import generate_password_reset_token
 from app.core.config import settings
-from app.users.schemas import UserCreate
-from app.users.service import create_user
+from app.users.presentation.schemas import UserCreate
+from app.users.workflow.service import create_user
 from tests.utils.user import user_authentication_headers
 from tests.utils.utils import random_email, random_lower_string
 
@@ -23,6 +24,8 @@ def test_get_access_token(client: TestClient) -> None:
     assert tokens["access_token"]
 
 
+
+
 def test_get_access_token_incorrect_password(client: TestClient) -> None:
     login_data = {
         "email": settings.FIRST_SUPERUSER,
@@ -30,6 +33,18 @@ def test_get_access_token_incorrect_password(client: TestClient) -> None:
     }
     r = client.post(f"{settings.API_V1_STR}/login/access-token", json=login_data)
     assert r.status_code == 400
+
+
+def test_get_access_token_swagger(client: TestClient) -> None:
+    login_data = {
+        "username": settings.FIRST_SUPERUSER,
+        "password": settings.FIRST_SUPERUSER_PASSWORD,
+    }
+    r = client.post(f"{settings.API_V1_STR}/login/access-token-swagger", data=login_data)
+    tokens = r.json()
+    assert r.status_code == 200
+    assert "access_token" in tokens
+    assert tokens["access_token"]
 
 
 def test_use_access_token(

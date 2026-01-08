@@ -2,9 +2,10 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.config import settings
-from app.users import service
-from app.users.models import User
-from app.users.schemas import UserCreate, UserUpdate
+from app.core.config import settings
+from app.users.workflow import service
+from app.users.persistence.models import User, UserStatus
+from app.users.presentation.schemas import UserCreate, UserUpdate
 from tests.utils.utils import random_email, random_lower_string
 
 
@@ -14,6 +15,8 @@ def user_authentication_headers(
     data = {"email": email, "password": password}
 
     r = client.post(f"{settings.API_V1_STR}/login/access-token", json=data)
+    if r.status_code != 200:
+        print(f"Login failed: {r.status_code} - {r.text}")
     response = r.json()
     auth_token = response["access_token"]
     headers = {"Authorization": f"Bearer {auth_token}"}
@@ -23,7 +26,7 @@ def user_authentication_headers(
 def create_random_user(db: Session) -> User:
     email = random_email()
     password = random_lower_string()
-    user_in = UserCreate(email=email, password=password)
+    user_in = UserCreate(email=email, password=password, status=UserStatus.ACTIVE)
     user = service.create_user(session=db, user_create=user_in)
     return user
 
@@ -39,7 +42,7 @@ def authentication_token_from_email(
     password = random_lower_string()
     user = service.get_user_by_email(session=db, email=email)
     if not user:
-        user_in_create = UserCreate(email=email, password=password)
+        user_in_create = UserCreate(email=email, password=password, status=UserStatus.ACTIVE)
         user = service.create_user(session=db, user_create=user_in_create)
     else:
         user_in_update = UserUpdate(password=password)
