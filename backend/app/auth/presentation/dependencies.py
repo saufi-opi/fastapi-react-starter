@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     pass
 
 reusable_oauth2 = OAuth2PasswordBearer(
-    tokenUrl=f"{settings.API_V1_STR}/login/access-token"
+    tokenUrl=f"{settings.API_V1_STR}/login/access-token-swagger"
 )
 
 TokenDep = Annotated[str, Depends(reusable_oauth2)]
