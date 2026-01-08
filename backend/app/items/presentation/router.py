@@ -4,7 +4,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import asc, col, desc, func, select
 
-from app.auth.deps import CurrentUser, require_permission
+from app.auth.presentation.dependencies import CurrentUser, require_permission
 from app.users.permissions import Permission
 from app.core.dependencies import SessionDep
 from app.core.ratelimit import get_rate_limiter

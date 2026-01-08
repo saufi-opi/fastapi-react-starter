@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import HTMLResponse
 
 from app.auth.workflow import service
-from app.auth.deps import CurrentUser, get_current_active_superuser
+from app.auth.presentation.dependencies import CurrentUser, get_current_active_superuser
 from app.auth.presentation.schemas import LoginAccessToken, NewPassword, Token
 from app.auth.workflow.security import (
     create_access_token,

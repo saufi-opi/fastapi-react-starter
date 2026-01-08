@@ -4,7 +4,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import asc, col, desc, func, select
 
-from app.auth.deps import (
+from app.auth.presentation.dependencies import (
     CurrentUser,
     get_current_active_superuser,
 )

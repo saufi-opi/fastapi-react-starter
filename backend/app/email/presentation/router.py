@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from jinja2 import Template
 from sqlmodel import asc, col, desc, func, select
 
-from app.auth.deps import get_current_active_superuser
+from app.auth.presentation.dependencies import get_current_active_superuser
 from app.core.dependencies import SessionDep
 from app.core.ratelimit import get_rate_limiter
 from app.core.schemas import Message
